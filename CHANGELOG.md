@@ -4,14 +4,14 @@ All notable changes to aipooljs are summarized here.
 
 ## [Unreleased]
 
+### Breaking
+
+- `engines.node` is now `>=22.0.0` (was `>=18.0.0`). Node 18 and 20 are end-of-life and were never tested in CI. CI now runs Node 22, 24 and 26; releases publish from Node 26 (Active LTS).
+
 ### Changes
 
 - Fixed: `borrow()` now releases its slot when a `drain()` threw (from `reset()`) before reaching the borrowed object; previously any `drain()` call during the borrow made its `finally` skip `release(obj)`, leaking the slot until the next successful `drain()`. The skip is now decided per acquisition: each `acquire()` stores a fresh token in the alive map, and `borrow()` releases only while its own token is still there.
 - Changed: because that check is per acquisition, a `fn` that calls `release(obj)` on its borrowed object no longer makes `borrow()` throw `PoolError` (`foreign or double-released object`) when it finishes; the `finally` skips the release, and it no longer frees the slot of another caller that re-acquired the object in between. A direct double `release()` still throws.
-
-### Breaking
-
-- `engines.node` is now `>=22.0.0` (was `>=18.0.0`). Node 18 and 20 are end-of-life and were never tested in CI. CI now runs Node 22, 24 and 26; releases publish from Node 26 (Active LTS).
 
 ## [0.6.0] - 2026-09-29
 
