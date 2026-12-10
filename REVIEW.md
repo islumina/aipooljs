@@ -11,6 +11,7 @@ Current review state after the 2026-09-29 ai*js 0.6.0 pass. Fixed findings are s
 | P3 | Thenable handling | Documented | `borrow()` only branches async for native `Promise`; non-`instanceof Promise` thenables are released synchronously and returned as-is. |
 | P3 | Dispose during async borrow | Documented | Dispose can mask the callback result with `PoolDisposedError`. |
 | P3 | Dedicated message for missing options | Deferred | `createPool()` with a missing or primitive options argument throws `PoolError("aipooljs: size must be a non-negative integer")`, because options destructure through `Object()`. A separate `aipooljs: options must be an object` gate measured 1,064 B gzip, 14 B over the 1,050 B ceiling granted for 0.6.0 (1,048 B used without it). Deferred until the next budget review; the class and prefix already follow the family rule, and no bare `TypeError` escapes. |
+| P3 | Falsy non-nullish `signal` values in `borrow()` | Deferred | `borrow()` checks `if (signal && ...)` rather than `if (signal != null && ...)`, so falsy non-nullish primitives (`false`, `0`, `""`, `NaN`) are treated as no signal (like `null` and `undefined`) rather than throwing `PoolError`. Changing to `signal != null` measured 1,051 B gzip, 1 B over the 1,050 B budget; deferred until the next budget review rather than raising the ceiling. |
 
 ## Fixed Summary
 
