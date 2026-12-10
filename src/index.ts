@@ -408,6 +408,11 @@ export function createPool<T>(opts: PoolOptions<T>): Pool<T> | NullPool<T> {
     alive.clear();
   }
 
+  function borrow<R>(fn: (obj: T) => R): R;
+  function borrow<R>(
+    fn: (obj: T, signal?: AbortSignal) => Promise<R>,
+    opts?: { signal?: AbortSignal },
+  ): Promise<R>;
   function borrow(
     fn: (obj: T, signal?: AbortSignal) => unknown,
     opts?: { signal?: AbortSignal },
@@ -482,8 +487,7 @@ export function createPool<T>(opts: PoolOptions<T>): Pool<T> | NullPool<T> {
   // `self` is referenced inside `acquire` (function handler arm) via closure.
   // It is assigned after the object literal is built — safe because `acquire`
   // is never called during construction, so no TDZ issue.
-  // biome-ignore lint/suspicious/noExplicitAny: intentional loose type to avoid recursive Pool<T> constraint
-  const self: any = {
+  const self: NullPool<T> = {
     acquire,
     release,
     drain,
@@ -500,5 +504,5 @@ export function createPool<T>(opts: PoolOptions<T>): Pool<T> | NullPool<T> {
     },
   };
 
-  return self as Pool<T> | NullPool<T>;
+  return self;
 }
