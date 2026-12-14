@@ -141,10 +141,10 @@ export interface Pool<T> {
    *    object itself. The `finally` then skips the release; it does not throw
    *    a double-release `PoolError`.
    * 2. If `opts.signal` is aborted before or during `fn`, `borrow` rejects
-   *    with `signal.reason` (default: `AbortError` DOMException). If the
-   *    signal is already aborted before `borrow` is called, the promise
-   *    rejects without ever acquiring or calling `fn`. If it aborts while
-   *    `fn` is running, the rejection fires synchronously from the abort
+   *    with `signal.reason`. A `null` or `undefined` reason falls back to
+   *    an `AbortError` DOMException. If the signal is already aborted when
+   *    `borrow` is called, the promise rejects before acquiring or calling
+   *    `fn`. During a pending borrow, the rejection fires from the abort
    *    event, but the slot itself is released one microtask later, in the
    *    `finally` that runs after that rejection — synchronous code right
    *    after `ctrl.abort()` still sees the slot as held (see **INV6**).

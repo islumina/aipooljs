@@ -15,6 +15,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass. Fixed findings are s
 
 ## Fixed Summary
 
+- Abort reason docs (unreleased): `borrow()` documents the existing `AbortError` fallback for both `null` and `undefined`. The regression covers `AbortController.abort(null)` before and during a borrow.
 - Signal validation docs (unreleased): the READMEs, stability contract and `borrow()` JSDoc describe the two callable listener methods and the existing falsy-value behaviour.
 - Packaged documentation (unreleased): both READMEs and `llms.txt` link to the repository for the stability contract, review backlog and changelog. The npm package includes the other local link targets.
 - Re-entrant `drain()` (unreleased): the snapshot records each acquisition's token, so a slot released and acquired again during `reset()` stays with its new holder. `tests/drain.test.ts` also checks the reset order for the remaining acquisitions.
