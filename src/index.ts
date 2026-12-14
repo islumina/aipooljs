@@ -144,8 +144,8 @@ export interface Pool<T> {
    *    with `signal.reason`. A `null` or `undefined` reason falls back to
    *    an `AbortError` DOMException. If the signal is already aborted when
    *    `borrow` is called, the promise rejects before acquiring or calling
-   *    `fn`. During a pending borrow, the rejection fires from the abort
-   *    event, but the slot itself is released one microtask later, in the
+   *    `fn`. During a pending borrow, the abort listener calls `reject`
+   *    synchronously, but the slot itself is released one microtask later, in the
    *    `finally` that runs after that rejection — synchronous code right
    *    after `ctrl.abort()` still sees the slot as held (see **INV6**).
    * 3. Abort does **not** cancel inner work — `fn` keeps running; `signal` is
@@ -176,9 +176,10 @@ export interface Pool<T> {
    *    `drain()` that threw (from `reset()`) before reaching the borrowed
    *    object did not reclaim it, so `release(obj)` still runs.
    * 9. **Argument validation:** after the INV4 check and before `acquire`, a
-   *    non-function `fn` or a truthy `opts.signal` without callable
-   *    `addEventListener` and `removeEventListener` methods causes a
-   *    synchronous `PoolError`. A falsy signal disables abort handling.
+   *    `fn` that is not a function, or a truthy `opts.signal` lacking either
+   *    callable listener method (`addEventListener` or `removeEventListener`),
+   *    throws `PoolError` synchronously. A falsy signal, including `null` or
+   *    `undefined`, disables abort handling.
    *
    * **Sync vs async dispatch:** disposed/overflow/validation errors are thrown
    * synchronously (both overloads). A pre-aborted signal yields a rejected
@@ -397,7 +398,8 @@ export function createPool<T>(opts: PoolOptions<T>): Pool<T> | NullPool<T> {
 
   function drain(): void {
     ck();
-    // A nested reset can release a snapshot entry and hand it to a new holder.
+    // Skip entries already released by a re-entrant reset() to avoid a double reset/push.
+    // Snapshot the tokens too: the same object may already have a new holder.
     new Map(alive).forEach(releaseIfCurrent);
   }
 
@@ -447,7 +449,7 @@ export function createPool<T>(opts: PoolOptions<T>): Pool<T> | NullPool<T> {
     // reclaiming obj itself, drops it (a re-acquire gets a new one), so release runs
     // at most once (abort + inner-settle) and never after drain() reached obj
     // (INV8), while a drain() that threw before reaching obj leaves it matching.
-    // releaseIfCurrent also checks for disposal after drain() (INV7).
+    // The ck() in releaseIfCurrent keeps INV7 even when drain() preceded dispose().
     const tk = alive.get(obj);
     const ro = (): void => releaseIfCurrent(tk, obj);
 
