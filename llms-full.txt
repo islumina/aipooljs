@@ -85,9 +85,9 @@ bullets.dispose();
 
 - Short index: [`llms.txt`](llms.txt)
 - Full generated context: [`llms-full.txt`](llms-full.txt)
-- Stability contract: [`STABILITY.md`](STABILITY.md)
-- Current review backlog: [`REVIEW.md`](REVIEW.md)
-- Release history: [`CHANGELOG.md`](CHANGELOG.md)
+- Stability contract: [`STABILITY.md`](https://github.com/islumina/aipooljs/blob/main/STABILITY.md)
+- Current review backlog: [`REVIEW.md`](https://github.com/islumina/aipooljs/blob/main/REVIEW.md)
+- Release history: [`CHANGELOG.md`](https://github.com/islumina/aipooljs/blob/main/CHANGELOG.md)
 
 ## License
 
@@ -104,6 +104,7 @@ All notable changes to aipooljs are summarized here.
 ## [Unreleased]
 
 - Fixed `drain()` reclaiming a slot that a `reset()` callback had already released and acquired again. The new holder can now release the slot normally.
+- Fixed the links to repository documentation in the two packaged READMEs and `llms.txt`.
 
 ## [0.7.0] - 2026-12-10
 
