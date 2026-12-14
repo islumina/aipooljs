@@ -390,12 +390,15 @@ export function createPool<T>(opts: PoolOptions<T>): Pool<T> | NullPool<T> {
     avail.push(obj);
   }
 
+  function releaseIfCurrent(token: object | undefined, obj: T): void {
+    ck();
+    if (alive.get(obj) === token) release(obj);
+  }
+
   function drain(): void {
     ck();
-    for (const [obj, token] of [...alive]) {
-      // A nested reset may have released this slot and handed it to a new holder.
-      if (alive.get(obj) === token) release(obj);
-    }
+    // A nested reset can release a snapshot entry and hand it to a new holder.
+    new Map(alive).forEach(releaseIfCurrent);
   }
 
   function dispose(): void {
@@ -444,13 +447,9 @@ export function createPool<T>(opts: PoolOptions<T>): Pool<T> | NullPool<T> {
     // reclaiming obj itself, drops it (a re-acquire gets a new one), so release runs
     // at most once (abort + inner-settle) and never after drain() reached obj
     // (INV8), while a drain() that threw before reaching obj leaves it matching.
-    // The ck() keeps INV7 when drain() preceded dispose().
+    // releaseIfCurrent also checks for disposal after drain() (INV7).
     const tk = alive.get(obj);
-    const ro = (): void => {
-      if (alive.get(obj) === tk) {
-        release(obj);
-      } else ck();
-    };
+    const ro = (): void => releaseIfCurrent(tk, obj);
 
     let r: unknown;
     try {
