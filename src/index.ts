@@ -392,12 +392,9 @@ export function createPool<T>(opts: PoolOptions<T>): Pool<T> | NullPool<T> {
 
   function drain(): void {
     ck();
-    for (const obj of [...alive.keys()]) {
-      // Skip entries a re-entrant reset() already released (no double reset/push).
-      if (!alive.delete(obj)) continue;
-      reset(obj);
-      ck(); // reset() may have disposed the pool re-entrantly
-      avail.push(obj);
+    for (const [obj, token] of [...alive]) {
+      // A nested reset may have released this slot and handed it to a new holder.
+      if (alive.get(obj) === token) release(obj);
     }
   }
 

@@ -15,6 +15,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass. Fixed findings are s
 
 ## Fixed Summary
 
+- Re-entrant `drain()` (unreleased): the snapshot records each acquisition's token, so a slot released and acquired again during `reset()` stays with its new holder. `tests/drain.test.ts` also checks the reset order for the remaining acquisitions.
 - Construction validation (0.6.0, P3 backlog): `createPool()` checks `size`, `onOverflow`, then `create must be a function` and `reset must be a function`, all before the first `create()` call; a missing or primitive options argument fails the `size` check with `PoolError` instead of a bare `TypeError`. Pinned by A6-A9.
 - Nullish results (0.6.0, P3 backlog): every `create()` result (construction and `"grow"`) goes through one `make()` check, and the function handler result is checked after the dispose re-check; `null`/`undefined` throws `PoolError` and leaves `alive`/`available`/capacity unchanged. Pinned by A10, O20-O22 and Br28. Breaking: callers used to get `undefined` as `T` or corrupted counters.
 - `borrow()` argument validation (0.6.0): a non-function `fn` throws `PoolError` before acquiring (it used to acquire, reset and throw a bare `TypeError`), and a `signal` without `addEventListener` / `removeEventListener` throws `PoolError` (one without `removeEventListener` made the async `finally` throw before release, leaking the slot). Pinned by Br25-Br27.
