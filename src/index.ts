@@ -176,9 +176,9 @@ export interface Pool<T> {
    *    `drain()` that threw (from `reset()`) before reaching the borrowed
    *    object did not reclaim it, so `release(obj)` still runs.
    * 9. **Argument validation:** after the INV4 check and before `acquire`, a
-   *    `fn` that is not a function, or an `opts.signal` without
-   *    `addEventListener` / `removeEventListener`, throws `PoolError`
-   *    synchronously. A `null` or `undefined` signal means no signal.
+   *    non-function `fn` or a truthy `opts.signal` without callable
+   *    `addEventListener` and `removeEventListener` methods causes a
+   *    synchronous `PoolError`. A falsy signal disables abort handling.
    *
    * **Sync vs async dispatch:** disposed/overflow/validation errors are thrown
    * synchronously (both overloads). A pre-aborted signal yields a rejected

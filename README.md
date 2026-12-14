@@ -48,7 +48,8 @@ bullets.dispose();
 - `pool.dispose()` is idempotent permanent teardown.
 - Read-only state: `available`, `alive`, `disposed`.
 - Errors: `PoolError`, `PoolDisposedError`. Every `PoolError` message starts with `aipooljs: `; match on the class, not the exact text.
-- Misuse throws `PoolError` before anything happens: `create`, `reset` or `borrow`'s `fn` not a function, an invalid `size` or `onOverflow` (a missing options object fails the `size` check), and a `borrow` `signal` that is not an `AbortSignal`.
+- Misuse throws `PoolError` before anything happens: `create`, `reset` or `borrow`'s `fn` not a function or an invalid `size` or `onOverflow` (a missing options object fails the `size` check).
+- For a truthy `signal`, `borrow()` throws `PoolError` before acquiring if either `addEventListener` or `removeEventListener` is missing or is not a function. A falsy signal disables abort handling.
 - `create()` and a function overflow handler must not return `null` or `undefined`; doing so throws `PoolError` and leaves the pool unchanged.
 
 ## Overflow Strategies

@@ -6,6 +6,7 @@ All notable changes to aipooljs are summarized here.
 
 - Fixed `drain()` reclaiming a slot that a `reset()` callback had already released and acquired again. The new holder can now release the slot normally.
 - Fixed the links to repository documentation in the two packaged READMEs and `llms.txt`.
+- Clarified how `borrow()` checks the listener methods of a supplied signal and handles falsy values from JavaScript callers.
 
 ## [0.7.0] - 2026-12-10
 

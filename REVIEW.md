@@ -15,6 +15,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass. Fixed findings are s
 
 ## Fixed Summary
 
+- Signal validation docs (unreleased): the READMEs, stability contract and `borrow()` JSDoc describe the two callable listener methods and the existing falsy-value behaviour.
 - Packaged documentation (unreleased): both READMEs and `llms.txt` link to the repository for the stability contract, review backlog and changelog. The npm package includes the other local link targets.
 - Re-entrant `drain()` (unreleased): the snapshot records each acquisition's token, so a slot released and acquired again during `reset()` stays with its new holder. `tests/drain.test.ts` also checks the reset order for the remaining acquisitions.
 - Construction validation (0.6.0, P3 backlog): `createPool()` checks `size`, `onOverflow`, then `create must be a function` and `reset must be a function`, all before the first `create()` call; a missing or primitive options argument fails the `size` check with `PoolError` instead of a bare `TypeError`. Pinned by A6-A9.
