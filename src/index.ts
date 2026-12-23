@@ -141,11 +141,11 @@ export interface Pool<T> {
    *    object itself. The `finally` then skips the release; it does not throw
    *    a double-release `PoolError`.
    * 2. If `opts.signal` is aborted before or during `fn`, `borrow` rejects
-   *    with `signal.reason` (default: `AbortError` DOMException). If the
-   *    signal is already aborted before `borrow` is called, the promise
-   *    rejects without ever acquiring or calling `fn`. If it aborts while
-   *    `fn` is running, the rejection fires synchronously from the abort
-   *    event, but the slot itself is released one microtask later, in the
+   *    with `signal.reason`. A `null` or `undefined` reason falls back to
+   *    an `AbortError` DOMException. If the signal is already aborted when
+   *    `borrow` is called, the promise rejects before acquiring or calling
+   *    `fn`. During a pending borrow, the abort listener calls `reject`
+   *    synchronously, but the slot itself is released one microtask later, in the
    *    `finally` that runs after that rejection — synchronous code right
    *    after `ctrl.abort()` still sees the slot as held (see **INV6**).
    * 3. Abort does **not** cancel inner work — `fn` keeps running; `signal` is
@@ -176,9 +176,10 @@ export interface Pool<T> {
    *    `drain()` that threw (from `reset()`) before reaching the borrowed
    *    object did not reclaim it, so `release(obj)` still runs.
    * 9. **Argument validation:** after the INV4 check and before `acquire`, a
-   *    `fn` that is not a function, or an `opts.signal` without
-   *    `addEventListener` / `removeEventListener`, throws `PoolError`
-   *    synchronously. A `null` or `undefined` signal means no signal.
+   *    `fn` that is not a function, or a truthy `opts.signal` lacking either
+   *    callable listener method (`addEventListener` or `removeEventListener`),
+   *    throws `PoolError` synchronously. A falsy signal, including `null` or
+   *    `undefined`, disables abort handling.
    *
    * **Sync vs async dispatch:** disposed/overflow/validation errors are thrown
    * synchronously (both overloads). A pre-aborted signal yields a rejected
@@ -390,15 +391,16 @@ export function createPool<T>(opts: PoolOptions<T>): Pool<T> | NullPool<T> {
     avail.push(obj);
   }
 
+  function releaseIfCurrent(token: object | undefined, obj: T): void {
+    ck();
+    if (alive.get(obj) === token) release(obj);
+  }
+
   function drain(): void {
     ck();
-    for (const obj of [...alive.keys()]) {
-      // Skip entries a re-entrant reset() already released (no double reset/push).
-      if (!alive.delete(obj)) continue;
-      reset(obj);
-      ck(); // reset() may have disposed the pool re-entrantly
-      avail.push(obj);
-    }
+    // Skip entries already released by a re-entrant reset() to avoid a double reset/push.
+    // Snapshot the tokens too: the same object may already have a new holder.
+    new Map(alive).forEach(releaseIfCurrent);
   }
 
   function dispose(): void {
@@ -447,13 +449,9 @@ export function createPool<T>(opts: PoolOptions<T>): Pool<T> | NullPool<T> {
     // reclaiming obj itself, drops it (a re-acquire gets a new one), so release runs
     // at most once (abort + inner-settle) and never after drain() reached obj
     // (INV8), while a drain() that threw before reaching obj leaves it matching.
-    // The ck() keeps INV7 when drain() preceded dispose().
+    // The ck() in releaseIfCurrent keeps INV7 even when drain() preceded dispose().
     const tk = alive.get(obj);
-    const ro = (): void => {
-      if (alive.get(obj) === tk) {
-        release(obj);
-      } else ck();
-    };
+    const ro = (): void => releaseIfCurrent(tk, obj);
 
     let r: unknown;
     try {

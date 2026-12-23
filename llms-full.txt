@@ -61,7 +61,8 @@ bullets.dispose();
 - `pool.dispose()` is idempotent permanent teardown.
 - Read-only state: `available`, `alive`, `disposed`.
 - Errors: `PoolError`, `PoolDisposedError`. Every `PoolError` message starts with `aipooljs: `; match on the class, not the exact text.
-- Misuse throws `PoolError` before anything happens: `create`, `reset` or `borrow`'s `fn` not a function, an invalid `size` or `onOverflow` (a missing options object fails the `size` check), and a `borrow` `signal` that is not an `AbortSignal`.
+- Misuse throws `PoolError` before anything happens: `create`, `reset` or `borrow`'s `fn` not a function or an invalid `size` or `onOverflow` (a missing options object fails the `size` check).
+- For a truthy `signal`, `borrow()` throws `PoolError` before acquiring if either `addEventListener` or `removeEventListener` is missing or is not a function. A falsy signal disables abort handling.
 - `create()` and a function overflow handler must not return `null` or `undefined`; doing so throws `PoolError` and leaves the pool unchanged.
 
 ## Overflow Strategies
@@ -85,9 +86,9 @@ bullets.dispose();
 
 - Short index: [`llms.txt`](llms.txt)
 - Full generated context: [`llms-full.txt`](llms-full.txt)
-- Stability contract: [`STABILITY.md`](STABILITY.md)
-- Current review backlog: [`REVIEW.md`](REVIEW.md)
-- Release history: [`CHANGELOG.md`](CHANGELOG.md)
+- Stability contract: [`STABILITY.md`](https://github.com/islumina/aipooljs/blob/main/STABILITY.md)
+- Current review backlog: [`REVIEW.md`](https://github.com/islumina/aipooljs/blob/main/REVIEW.md)
+- Release history: [`CHANGELOG.md`](https://github.com/islumina/aipooljs/blob/main/CHANGELOG.md)
 
 ## License
 
@@ -100,6 +101,13 @@ MIT
 # Changelog
 
 All notable changes to aipooljs are summarized here.
+
+## [Unreleased]
+
+- Fixed `drain()` reclaiming a slot that a `reset()` callback had already released and acquired again. The new holder can now release the slot normally.
+- Fixed the links to repository documentation in the two packaged READMEs and `llms.txt`.
+- Clarified how `borrow()` checks the listener methods of a supplied signal and handles falsy values from JavaScript callers.
+- Documented the `AbortError` fallback for an explicit `null` abort reason before or during a borrow.
 
 ## [0.7.0] - 2026-12-10
 
@@ -212,7 +220,7 @@ MIT
 - `release()` detects foreign/double release.
 - `drain()` resets every live object.
 - `dispose()` is idempotent and permanent.
-- `borrow()` throws `PoolError` synchronously, after the disposed check and before `acquire()`, when `fn` is not a function or `signal` lacks `addEventListener` / `removeEventListener`; a `null` or `undefined` signal means no signal.
+- `borrow()` throws `PoolError` synchronously, after the disposed check and before `acquire()`, when `fn` is not a function or a truthy `signal` lacks a callable `addEventListener` or `removeEventListener`. A falsy signal disables abort handling.
 - `borrow()` releases in `finally` for sync throw, async rejection, and abort paths. It skips that release, without throwing, when its acquisition no longer holds the slot: `drain()` reclaimed the object, or `fn` released it itself.
 - Misuse and overflow errors are `PoolError`; every message starts with `aipooljs: ` (argument errors read `aipooljs: <subject> must be <constraint>`), and `error.name` equals the class name.
 - Re-entrancy: the pool has no event dispatch and no mailbox. `create()`, `reset()` and function overflow handlers run synchronously inside the pool call and may call back into the same pool; nested calls run immediately and are never queued. A re-entrant `dispose()` makes the in-progress call throw `PoolDisposedError`, and `drain()` skips snapshot entries that a re-entrant `reset()` already released. Separate pools are independent.

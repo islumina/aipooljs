@@ -1,6 +1,6 @@
 # aipooljs Review
 
-Current review state after the 2026-12-10 ai*js 0.7.0 pass. Fixed findings are summarised; the backlog keeps only documented boundaries and deferred items.
+Current review state after the 2026-12-14 ai*js 0.7.x patch review.
 
 ## Current Known Issues / Backlog
 
@@ -12,9 +12,17 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass. Fixed findings are s
 | P3 | Dispose during async borrow | Documented | Dispose can mask the callback result with `PoolDisposedError`. |
 | P3 | Dedicated message for missing options | Deferred | `createPool()` with a missing or primitive options argument throws `PoolError("aipooljs: size must be a non-negative integer")`, because options destructure through `Object()`. A separate `aipooljs: options must be an object` gate measured 1,064 B gzip, 14 B over the 1,050 B ceiling granted for 0.6.0 (1,048 B used without it). Deferred until the next budget review; the class and prefix already follow the family rule, and no bare `TypeError` escapes. |
 | P3 | Falsy non-nullish `signal` values in `borrow()` | Deferred | `borrow()` checks `if (signal && ...)` rather than `if (signal != null && ...)`, so falsy non-nullish primitives (`false`, `0`, `""`, `NaN`) are treated as no signal (like `null` and `undefined`) rather than throwing `PoolError`. Changing to `signal != null` measured 1,051 B gzip, 1 B over the 1,050 B budget; deferred until the next budget review rather than raising the ceiling. |
+| P2 | Disposal inside a multi-slot grow | Deferred | `create()` can dispose the pool before the batch ends. Stopping there would skip later factory callbacks and could replace a later factory error with `PoolDisposedError`. |
+| P2 | Abort event propagation | Deferred | An earlier listener can call `stopImmediatePropagation()` and leave a pending borrow holding its slot. Observing that cancellation independently could change settlement order and turn a successful result into a rejection. |
+| P2 | Signal listener removal throws | Deferred | A throwing `removeEventListener()` skips release and leaves the slot live. The direct fix preserving the removal error even if `reset()` also throws measured 1,061 B gzip on Node 24 and 1,057 B on Node 26 against the 1,050 B limit. |
+| P3 | Abort listener on disposal of a pending borrow | Deferred | The listener stays attached until abort or settlement. Detaching it at `dispose()` would either settle the borrow earlier or prevent a later abort from settling a pending borrow. |
 
 ## Fixed Summary
 
+- Abort reason docs (unreleased): `borrow()` documents the existing `AbortError` fallback for both `null` and `undefined`. The regression covers `AbortController.abort(null)` before and during a borrow.
+- Signal validation docs (unreleased): the READMEs, stability contract and `borrow()` JSDoc describe the two callable listener methods and the existing falsy-value behaviour.
+- Packaged documentation (unreleased): both READMEs and `llms.txt` link to the repository for the stability contract, review backlog and changelog. The npm package includes the other local link targets.
+- Re-entrant `drain()` (unreleased): the snapshot records each acquisition's token. `drain()` and `borrow()` share the ownership check, so a slot released and acquired again during `reset()` stays with its new holder. `test/drain.test.ts` also checks the reset order for the remaining acquisitions.
 - Construction validation (0.6.0, P3 backlog): `createPool()` checks `size`, `onOverflow`, then `create must be a function` and `reset must be a function`, all before the first `create()` call; a missing or primitive options argument fails the `size` check with `PoolError` instead of a bare `TypeError`. Pinned by A6-A9.
 - Nullish results (0.6.0, P3 backlog): every `create()` result (construction and `"grow"`) goes through one `make()` check, and the function handler result is checked after the dispose re-check; `null`/`undefined` throws `PoolError` and leaves `alive`/`available`/capacity unchanged. Pinned by A10, O20-O22 and Br28. Breaking: callers used to get `undefined` as `T` or corrupted counters.
 - `borrow()` argument validation (0.6.0): a non-function `fn` throws `PoolError` before acquiring (it used to acquire, reset and throw a bare `TypeError`), and a `signal` without `addEventListener` / `removeEventListener` throws `PoolError` (one without `removeEventListener` made the async `finally` throw before release, leaking the slot). Pinned by Br25-Br27.

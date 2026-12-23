@@ -48,7 +48,8 @@ bullets.dispose();
 - `pool.dispose()` 是可重複呼叫的永久 teardown。
 - Read-only state：`available`、`alive`、`disposed`。
 - Errors：`PoolError`、`PoolDisposedError`。每個 `PoolError` 訊息都以 `aipooljs: ` 開頭；請比對 class，不要比對完整文字。
-- 誤用會在任何動作之前丟出 `PoolError`：`create`、`reset` 或 `borrow` 的 `fn` 不是函式、`size` 或 `onOverflow` 無效（缺少 options 物件會在 `size` 檢查失敗），以及 `borrow` 的 `signal` 不是 `AbortSignal`。
+- 誤用會在任何動作之前丟出 `PoolError`：`create`、`reset` 或 `borrow` 的 `fn` 不是函式，或 `size`、`onOverflow` 無效（缺少 options 物件會在 `size` 檢查失敗）。
+- `signal` 的值在條件判斷中為真時，若 `addEventListener` 或 `removeEventListener` 任一項缺少或不是函式，`borrow()` 會在取得 slot 前丟出 `PoolError`。值為假時會略過取消處理。
 - `create()` 與 function overflow handler 不可回傳 `null` 或 `undefined`；否則會丟出 `PoolError`，pool 狀態不變。
 
 ## Overflow Strategies
@@ -72,9 +73,9 @@ bullets.dispose();
 
 - 短索引：[`llms.txt`](llms.txt)
 - 完整生成內容：[`llms-full.txt`](llms-full.txt)
-- 穩定度契約：[`STABILITY.md`](STABILITY.md)
-- 目前 review backlog：[`REVIEW.md`](REVIEW.md)
-- 版本紀錄：[`CHANGELOG.md`](CHANGELOG.md)
+- 穩定度契約：[`STABILITY.md`](https://github.com/islumina/aipooljs/blob/main/STABILITY.md)
+- 目前 review backlog：[`REVIEW.md`](https://github.com/islumina/aipooljs/blob/main/REVIEW.md)
+- 版本紀錄：[`CHANGELOG.md`](https://github.com/islumina/aipooljs/blob/main/CHANGELOG.md)
 
 ## License
 
