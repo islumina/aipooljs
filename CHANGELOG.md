@@ -2,7 +2,7 @@
 
 All notable changes to aipooljs are summarized here.
 
-## [Unreleased]
+## [0.7.1] - 2026-12-23
 
 - Fixed `drain()` reclaiming a slot that a `reset()` callback had already released and acquired again. The new holder can now release the slot normally.
 - Fixed the links to repository documentation in the two packaged READMEs and `llms.txt`.
