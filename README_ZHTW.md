@@ -40,12 +40,12 @@ bullets.dispose();
 
 ## 核心 API
 
-- `createPool({ size, create, reset, onOverflow? })` 建立 fixed-size pool。
+- `createPool({ size, create, reset, onOverflow? })` 建立的物件池一開始有 `size` 個欄位。使用 `"grow"` 或溢位處理函式回傳新物件時，容量可以增加。
 - `pool.acquire()` 取出 live slot，或依 `onOverflow` 處理。
 - `pool.release(obj)` reset 並回收 live slot。
-- `pool.drain()` 回收所有目前 live slots。
+- `pool.drain()` 逐一回收使用中的物件。如果 `reset()` 拋出例外，回收就會停止，其餘物件仍在使用中。
 - `pool.borrow(fn, { signal }?)` acquire、執行 `fn`，並在 `finally` release。
-- `pool.dispose()` 是可重複呼叫的永久 teardown。
+- `pool.dispose()` 會永久關閉物件池並移除池內的物件，過程中不會呼叫 `reset()`。重複呼叫沒有影響。
 - Read-only state：`available`、`alive`、`disposed`。
 - Errors：`PoolError`、`PoolDisposedError`。每個 `PoolError` 訊息都以 `aipooljs: ` 開頭；請比對 class，不要比對完整文字。
 - 誤用會在任何動作之前丟出 `PoolError`：`create`、`reset` 或 `borrow` 的 `fn` 不是函式，或 `size`、`onOverflow` 無效（缺少 options 物件會在 `size` 檢查失敗）。
@@ -58,7 +58,7 @@ bullets.dispose();
 | --- | --- |
 | `"throw"` | 預設；空池時丟 `PoolError`。 |
 | `"null"` | `acquire()` 回傳 `null`；factory overload 會窄化 pool type。 |
-| `"grow"` | 分配更多 objects 並倍增 capacity；可能造成同 frame GC spike。 |
+| `"grow"` | 將容量加倍，容量為零時則增至一。配置這些物件可能讓同一影格的 GC 耗時突然增加。 |
 | function | Escape hatch。handler 回傳 slot（不可為 `null`/`undefined`；要表示「沒有物件」請用 `"null"`），並自行負責避免 aliasing/recursion。 |
 
 ## 注意事項
