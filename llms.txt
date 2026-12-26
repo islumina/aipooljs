@@ -1,6 +1,8 @@
 # aipooljs
 Reuse game objects such as sparks and bullets. Track active objects and update them yourself.
 
+Install with `npm install aipooljs@latest`. Without `@latest`, npm on Node 20 or older silently installs the older 0.6.0.
+
 ## Imports
 `aipooljs` exports `createPool`, `PoolError` and `PoolDisposedError`, plus the types `Pool`, `NullPool`, `PoolOptions` and `OverflowHandler`. No peer dependencies are required.
 
