@@ -71,7 +71,7 @@ bullets.dispose();
 
 ## AI Context
 
-- Short index: [`llms.txt`](llms.txt)
+- Short guide for AI agents: [`llms.txt`](llms.txt)
 - Full generated context: [`llms-full.txt`](llms-full.txt)
 - Stability contract: [`STABILITY.md`](https://github.com/islumina/aipooljs/blob/main/STABILITY.md)
 - Current review backlog: [`REVIEW.md`](https://github.com/islumina/aipooljs/blob/main/REVIEW.md)

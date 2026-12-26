@@ -2,6 +2,10 @@
 
 All notable changes to aipooljs are summarized here.
 
+## [Unreleased]
+
+- Docs: `llms.txt` is now a short guide with imports, an example and the rules that signatures do not show. `llms-full.txt` no longer repeats the changelog and the contributor rules.
+
 ## [0.7.1] - 2026-12-23
 
 - Fixed `drain()` reclaiming a slot that a `reset()` callback had already released and acquired again. The new holder can now release the slot normally.
