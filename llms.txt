@@ -1,10 +1,65 @@
 # aipooljs
+Reuse game objects such as sparks and bullets. Track active objects and update them yourself.
 
-Strict object pool with fixed capacity, overflow strategies, borrow(), counters, and dispose.
+Install with `npm install aipooljs`.
 
-- Start: README.md
-- Stability: https://github.com/islumina/aipooljs/blob/main/STABILITY.md
-- Current backlog: https://github.com/islumina/aipooljs/blob/main/REVIEW.md
-- Changelog: https://github.com/islumina/aipooljs/blob/main/CHANGELOG.md
-- Full generated context: llms-full.txt
-- Rules for AI agents maintaining this repo (repo only, not in the npm package): https://github.com/islumina/aipooljs/blob/main/AGENTS.md
+## Imports
+`aipooljs` exports `createPool`, `PoolError` and `PoolDisposedError`, plus the types `Pool`, `NullPool`, `PoolOptions` and `OverflowHandler`. No peer dependencies are required.
+
+## Example
+```ts
+import { createPool } from "aipooljs";
+
+type Spark = { x: number; vx: number; frames: number };
+const sparks = createPool<Spark>({
+  size: 8,
+  onOverflow: "null",
+  create: () => ({ x: 0, vx: 0, frames: 0 }),
+  reset(s) { s.x = s.vx = s.frames = 0; },
+});
+const active = new Set<Spark>();
+
+function burst(x: number) {
+  for (const vx of [-2, -1, 1, 2]) {
+    const s = sparks.acquire();
+    if (s === null) break;
+    s.x = x;
+    s.vx = vx;
+    s.frames = 12;
+    active.add(s);
+  }
+}
+
+for (let frame = 0; frame < 60; frame++) {
+  if (frame % 5 === 0) burst(100);
+  for (const s of active) {
+    s.x += s.vx;
+    if (--s.frames > 0) continue;
+    active.delete(s);
+    sparks.release(s);
+  }
+}
+sparks.drain();
+active.clear();
+sparks.dispose();
+```
+
+## Rules
+- `size` must be a non-negative integer. The pool calls `create` that many times up front. Return a fresh object each time. A null or undefined result throws `PoolError`.
+- `acquire()` takes the last available object. When empty, it throws `PoolError` by default. `"grow"` doubles capacity synchronously, growing from zero to one on first use.
+- Pass `onOverflow: "null"` inline so TypeScript sees `T | null`. A widened `PoolOptions<T>` can hide the null result. On exhaustion in this mode, `borrow` still throws `PoolError` synchronously.
+- A custom overflow handler receives the pool. Return a fresh object to add a slot. Acquiring while empty recurses. An available object, null or undefined causes `PoolError`. A live object silently gives two callers the same reference.
+- `release` throws `PoolError` for foreign or already released objects. It reduces `alive`, calls `reset`, then makes the object available. If reset throws, the slot is lost.
+- `drain()` releases a snapshot in acquisition order. It skips slots released and acquired again during reset. A reset exception stops the drain.
+- `borrow` calls your function with the object and signal. It releases on success or failure if it still owns the slot. Never keep the reference afterwards.
+- Only a result passing `instanceof Promise` delays release. Other thenables return unchanged after immediate release.
+- Pass `{ signal }` as the second argument to `borrow` with an async callback. A falsy signal disables abort handling.
+- An already aborted signal rejects the borrow before acquisition. Abort uses `signal.reason`, falling back to `AbortError` for null or undefined.
+- If the abort listener rejects a pending borrow, release runs one microtask later. Work continues, so stop using the object immediately.
+- Wait for borrows before calling `dispose()`. It clears both counts without reset and is safe to repeat. Other methods then throw `PoolDisposedError`, which can also mask a pending borrow's result.
+
+## More
+See dist/index.d.ts (ES modules) and dist/index.d.cts (CommonJS) for exact signatures and notes. See README.md for longer explanations.
+- [STABILITY.md](https://github.com/islumina/aipooljs/blob/main/STABILITY.md)
+- [CHANGELOG.md](https://github.com/islumina/aipooljs/blob/main/CHANGELOG.md)
+- [AGENTS.md](https://github.com/islumina/aipooljs/blob/main/AGENTS.md) is for maintaining the repository, not for using the package.
