@@ -2,6 +2,12 @@
 
 All notable changes to aipooljs are summarized here.
 
+## [Unreleased]
+
+### Documentation
+
+- STABILITY.md states what 1.0 covers.
+
 ## [0.7.2] - 2026-12-26
 
 - Docs: Clarified pool growth, object reuse after release, drain behaviour on reset errors and disposal without reset.
